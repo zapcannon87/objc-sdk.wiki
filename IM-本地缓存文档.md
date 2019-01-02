@@ -64,5 +64,19 @@
 * 初始化的本地路径，需和 App ID 以及 client ID 关联，避免数据错位的风险。例：`root/{App ID MD5}/_IM/{client ID base64}.db`
 * 初始化方法要做的具体类容：
     * 创建 DB 文件并 open
-    * 设置 `pragma user_version`，目前是初版，所以为 1
+    * 设置 `pragma user_version`，目前是初版，所以为 `1`
     * 创建 Conversation 表以及 Message 表
+
+### CRUD
+
+`LocalCache.insertOrReplaceConversations(conversations: [Conversation])`
+* SQL `insert or replace`
+
+`LocalCache.updateOrIgnoreConversation(conversationId: String, columns: [String], values: [Value])`
+* SQL `update or ignore`
+* columns 和 values 中的数据是一一对应的，例：["rawData","lastMessage"] <-> [{JSON Data}, {Message Data}]
+
+`LocalCache.updateAllConversationsToShouldFetch`
+* SQL `update {conversation table name} set shouldFetch = 1`
+* 因为 RTM notification 队列有数量限制，如果出现不可靠情况，需把所有缓存标记为不可靠
+
