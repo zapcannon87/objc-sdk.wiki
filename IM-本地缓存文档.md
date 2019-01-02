@@ -52,7 +52,7 @@
 #### Index
 
 * PRIMARY KEY (conversationId,timestamp,messageId)
-    * 注意联合唯一索引的顺序，这个很影响效率的
+    * 注意联合唯一索引的顺序，这个很影响效率
 
 ## 本地缓存模块 API
 
