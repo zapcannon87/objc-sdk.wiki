@@ -69,13 +69,16 @@
 
 ### CRUD
 
+插入 conversation
 `LocalCache.insertOrReplaceConversations(conversations: [Conversation])`
 * SQL `insert or replace`
 
+更新 conversation
 `LocalCache.updateOrIgnoreConversation(conversationId: String, columns: [String], values: [Value])`
 * SQL `update or ignore`
 * columns 和 values 中的数据是一一对应的，例：["rawData","lastMessage"] <-> [{JSON Data}, {Message Data}]
 
+标记所有缓存 conversation 为不可靠
 `LocalCache.updateAllConversationsToShouldFetch`
 * SQL `update {conversation table name} set shouldFetch = 1`
 * 因为 RTM notification 队列有数量限制，如果出现不可靠情况，需把所有缓存标记为不可靠
