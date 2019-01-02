@@ -10,7 +10,16 @@
 
 ### Conversation Table & Index
 
-
+| 会话属性名称 | 控制台属性名称 | 会话属性数据类型 | sqlite 数据类型 | 其它说明 |
+| -- | -- | -- | -- | -- |
+| conversationId | objectId | String | TEXT | PRIMARY KEY |
+| unreadMessagesCount | - | Int | INTEGER | - |
+| unreadMessagesMentioned | - | Bool | INTEGER | - |
+| shouldFetch | - | Bool | INTEGER | - |
+| lastMessageAt | lm | INTEGER（控制台显示的是格式化日期） | INTEGER | 后端不会返回 lm 的数据，SDK 实际上是使用 lastMessage 的 timestamp（Unix timestamp), 单位**毫秒**；给这个创建 Index |
+| lastDeliveredAt | - | INTEGER | INTEGER | Unix timestamp, 单位**毫秒** |
+| lastReadAt | - | INTEGER | INTEGER | Unix timestamp, 单位**毫秒** |
+| rawData | - | JSON | BLOB | Conversation 的二进制数据 |
+| lastMessage | - | AVIMMessage | BLOB | message 的二进制数据 |
 
 ### Message Table
-
