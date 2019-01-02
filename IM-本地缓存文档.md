@@ -48,3 +48,8 @@
 | patchTimestamp | Int | INTEGER | Unix timestamp, 单位**毫秒** |
 | payload | String | BLOB | - |
 | binaryPayload | Binary Data | BLOB | - |
+
+#### Index
+
+* PRIMARY KEY (conversationId,timestamp,messageId)
+    * 注意联合唯一索引的顺序，这个很影响效率的
