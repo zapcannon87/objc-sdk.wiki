@@ -86,3 +86,20 @@
 * SQL `update {conversation table name} set shouldFetch = 1`
 * 因为 RTM notification 队列有数量限制，如果出现不可靠情况，需把所有缓存标记为不可靠
 
+*插入连续的 Message*
+
+`LocalCache.insertOrReplaceContinuousMessages(messages: [Message])`
+* SQL `insert or replace`
+* messages 必须是从服务端拉取的连续的消息，且数量大于等于 3
+* 关于如何确保缓存的消息是可靠并连续的，请看：
+
+*更新 Message*
+
+`LocalCache.updateOrIgnoreMessage(message: Message)`
+* SQL `update or ignore`
+
+*插入发送失败的 Message*
+
+`LocalCache.insertOrReplaceFailedMessage(message: Message)`
+* SQL `insert or replace`
+* timestamp 可以使用系统当前时间，单位**毫秒**；messageId 可以使用 dt
