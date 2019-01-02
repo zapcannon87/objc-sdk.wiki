@@ -30,3 +30,21 @@
 * Index (lastMessageAt)
 
 ### Message Table
+
+#### Column
+
+| 消息属性名称 | 消息属性数据类型 | sqlite 数据类型 | 其它说明 |
+| -- | -- | -- | -- |
+| conversationId | String | TEXT | PRIMARY KEY 1 |
+| messageId | String | TEXT | PRIMARY KEY 3 |
+| fromPeerId | String | TEXT | - |
+| mentionList | Array\<String\> | TEXT | ["a","b"] -> "a,b" |
+| mentionAll | Bool | INTEGER | - |
+| status | Int | INTEGER | - |
+| breakpoint | Bool | INTEGER | - |
+| timestamp | Int | INTEGER | PRIMARY KEY 2；Unix timestamp, 单位**毫秒** |
+| deliveredTimestamp | Int | INTEGER | Unix timestamp, 单位**毫秒** |
+| readTimestamp | Int | INTEGER | Unix timestamp, 单位**毫秒** |
+| patchTimestamp | Int | INTEGER | Unix timestamp, 单位**毫秒** |
+| payload | String | BLOB | - |
+| binaryPayload | Binary Data | BLOB | - |
