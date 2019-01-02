@@ -86,10 +86,11 @@
 * SQL `update {conversation table name} set shouldFetch = 1`
 * 因为 RTM notification 队列有数量限制，如果出现不可靠情况，需把所有缓存标记为不可靠
 
-*查询 Conversation*
+*查询所有 Conversation*
 
 `LocalCache.selectAllConversationsByLastMessageTimestamp -> [Conversation]`
 * SQL `select * from {conversation table name} order by lastMessageAt desc`
+* 返回结果按 lastMessageAt 降序排列
 
 *插入连续的 Message*
 
