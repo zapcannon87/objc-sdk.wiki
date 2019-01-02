@@ -111,4 +111,21 @@
 * timestamp 可以使用系统当前时间，单位**毫秒**；messageId 可以使用 dt（去重 token）
 * failed message 的 status == failed，这是用来判定的条件
 
-**
+*查询连续的 Message*
+
+```
+MessageBound {
+    messageId: String
+    timestamp: Int
+    closed: Bool
+}
+MessageInterval {
+    start: MessageBound
+    end: MessageBound
+}
+enum MessageQueryDirection {
+    case TimestampNewToOld
+    case TimestampOldToNew
+}
+LocalCache.selectMessages(conversationId: String, interval: MessageInterval, direction: MessageQueryDirection, limit: UInt)
+```
