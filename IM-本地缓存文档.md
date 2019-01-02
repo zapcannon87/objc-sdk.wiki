@@ -10,6 +10,8 @@
 
 ### Conversation Table & Index
 
+#### Column
+
 | 会话属性名称 | 控制台属性名称 | 会话属性数据类型 | sqlite 数据类型 | 其它说明 |
 | -- | -- | -- | -- | -- |
 | conversationId | objectId | String | TEXT | PRIMARY KEY |
@@ -21,5 +23,10 @@
 | lastReadAt | - | INTEGER | INTEGER | Unix timestamp, 单位**毫秒** |
 | rawData | - | JSON | BLOB | Conversation 的二进制数据 |
 | lastMessage | - | AVIMMessage | BLOB | message 的二进制数据 |
+
+#### Index
+
+* PRIMARY KEY (conversationId)
+* Index (lastMessageAt)
 
 ### Message Table
