@@ -62,3 +62,7 @@
 
 `LocalCache.init(path: String)`
 * 初始化的本地路径，需和 App ID 以及 client ID 关联，避免数据错位的风险。例：`root/{App ID MD5}/_IM/{client ID base64}.db`
+* 初始化方法要做的具体类容：
+    * 创建 DB 文件并 open
+    * 设置 `pragma user_version`，目前是初版，所以为 1
+    * 创建 Conversation 表以及 Message 表
