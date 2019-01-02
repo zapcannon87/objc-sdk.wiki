@@ -129,3 +129,14 @@ enum MessageQueryDirection {
 }
 LocalCache.selectMessages(conversationId: String, interval: MessageInterval, direction: MessageQueryDirection, limit: UInt)
 ```
+* SQL 很复杂，具体看代码或者询问知情人员（毕竟这个函数的参数看着就很复杂）
+
+*删除 Conversation 以及相关 Message*
+
+`LocalCache.deleteConversationAndMessages(conversationId: String)`
+* SQL `delete from {conversation table or message table} where conversationId = ?`
+
+*删除发送失败的 Message*
+
+`LocalCache.deleteFailedMessage(message: Message)`
+* SQL `delete from {message table} where conversationId = ? and timestamp = ? and messageId = ? and status = {failed value}`
