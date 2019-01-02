@@ -7,3 +7,10 @@
 ## 数据结构
 
 按现有的业务，两个 table 即可，一个 conversation 的 table，一个 message 的 table。
+
+### Conversation Table & Index
+
+
+
+### Message Table
+
