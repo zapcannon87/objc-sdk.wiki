@@ -76,10 +76,13 @@ create table if not exists {message table name}(conversationId text,messageId te
 
 ### CRUD
 
-*插入 conversation*
+**插入 conversation**
 
 `LocalCache.insertOrReplaceConversations(conversations: [Conversation])`
-* SQL `insert or replace`
+* SQL 
+```
+insert or replace into {conversation table name}(conversationId,unreadMessagesCount,unreadMessagesMentioned,shouldFetch,lastMessageAt,lastDeliveredAt,lastReadAt,rawData,lastMessage) values(?,?,?,?,?,?,?,?,?)
+```
 
 *更新 conversation*
 
