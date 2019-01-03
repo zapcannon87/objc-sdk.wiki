@@ -116,25 +116,31 @@ select * from {conversation table name} order by lastMessageAt desc
 `LocalCache.insertOrReplaceContinuousMessages(messages: [Message])`
 * SQL 
 ```
-select timestamp,messageId,breakpoint from {message table name} where conversationId = ? and timestamp {>,>=,<,<=} ? and messageId {>,>=,<,<=} ? and status != {message failed status value} order by timestamp {asc,desc},messageId {asc,desc} limit 2
-insert or replace
+select timestamp,messageId,breakpoint from {message table name} where conversationId = ? and timestamp {>,>=,<,<=} ? and messageId {>,>=,<,<=} ? and status != {message failed status value} order by timestamp {asc,desc},messageId {asc,desc} limit 2;
+insert or replace into {message table name}(conversationId,messageId,fromPeerId,mentionList,mentionAll,status,breakpoint,timestamp,deliveredTimestamp,readTimestamp,patchTimestamp,payload,binaryPayload) values(?,?,?,?,?,?,?,?,?,?,?,?,?);
 ```
 * messages 必须是从服务端拉取的连续的消息，且数量大于等于 3
-* 关于如何确保缓存的消息是可靠并连续的，请看：
+* 关于如何确保缓存的消息是可靠并连续的，请看：XXX
 
-*更新 Message*
+**更新 Message**
 
 `LocalCache.updateOrIgnoreMessage(message: Message)`
-* SQL `update or ignore`
+* SQL 
+```
+update or ignore {message table name} set (fromPeerId,mentionList,mentionAll,status,deliveredTimestamp,readTimestamp,patchTimestamp,payload,binaryPayload) = (?,?,?,?,?,?,?,?,?) where conversationId = ? and timestamp = ? and messageId = ?
+```
 
-*插入发送失败的 Message*
+**插入发送失败的 Message**
 
 `LocalCache.insertOrReplaceFailedMessage(message: Message)`
-* SQL `insert or replace`
+* SQL 
+```
+insert or replace into {message table name}(conversationId,messageId,fromPeerId,mentionList,mentionAll,status,breakpoint,timestamp,deliveredTimestamp,readTimestamp,patchTimestamp,payload,binaryPayload) values(?,?,?,?,?,?,?,?,?,?,?,?,?)
+```
 * timestamp 可以使用系统当前时间，单位**毫秒**；messageId 可以使用 dt（去重 token）
 * failed message 的 status == failed，这是用来判定的条件
 
-*查询连续的 Message*
+**查询连续的 Message**
 
 ```
 MessageBound {
@@ -152,14 +158,24 @@ enum MessageQueryDirection {
 }
 LocalCache.selectMessages(conversationId: String, interval: MessageInterval, direction: MessageQueryDirection, limit: UInt)
 ```
-* SQL 很复杂，具体看代码或者询问知情人员（毕竟这个函数的参数看着就很复杂）
+* SQL，查询条件很复杂，建议阅读已经实现的代码或者询问知情人员
+```
+"select * from {message table name} where conversationId = ? and ({some condition, you should read Code or ask Someone!}) order by timestamp {desc,asc},messageId {desc,asc} limit ?
+```
 
-*删除 Conversation 以及相关 Message*
+**删除 Conversation 以及相关 Message**
 
 `LocalCache.deleteConversationAndMessages(conversationId: String)`
-* SQL `delete from {conversation table or message table} where conversationId = ?`
+* SQL 
+```
+delete from {conversation table name} where conversationId = ?;
+delete from {message table name} where conversationId = ?;
+```
 
-*删除发送失败的 Message*
+**删除发送失败的 Message**
 
 `LocalCache.deleteFailedMessage(message: Message)`
-* SQL `delete from {message table} where conversationId = ? and timestamp = ? and messageId = ? and status = {failed value}`
+* SQL 
+```
+delete from {message table} where conversationId = ? and timestamp = ? and messageId = ? and status = {failed value}
+```
