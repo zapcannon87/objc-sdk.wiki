@@ -84,28 +84,41 @@ create table if not exists {message table name}(conversationId text,messageId te
 insert or replace into {conversation table name}(conversationId,unreadMessagesCount,unreadMessagesMentioned,shouldFetch,lastMessageAt,lastDeliveredAt,lastReadAt,rawData,lastMessage) values(?,?,?,?,?,?,?,?,?)
 ```
 
-*更新 conversation*
+**更新 conversation**
 
 `LocalCache.updateOrIgnoreConversation(conversationId: String, columns: [String], values: [Value])`
-* SQL `update or ignore`
+* SQL 
+```
+update or ignore {conversation table name} set ({columns}) = ({values}) where conversationId = ?
+```
 * columns 和 values 中的数据是一一对应的，例：["rawData","lastMessage"] <-> [{JSON Data}, {Message Data}]
 
-*标记所有缓存 conversation 为不可靠*
+**标记所有缓存 conversation 为不可靠**
 
 `LocalCache.updateAllConversationsToShouldFetch`
-* SQL `update {conversation table name} set shouldFetch = 1`
+* SQL 
+```
+update {conversation table name} set shouldFetch = 1
+```
 * 因为 RTM notification 队列有数量限制，如果出现不可靠情况，需把所有缓存标记为不可靠
 
-*查询所有 Conversation*
+**查询所有 Conversation**
 
 `LocalCache.selectAllConversationsByLastMessageTimestamp -> [Conversation]`
-* SQL `select * from {conversation table name} order by lastMessageAt desc`
+* SQL 
+```
+select * from {conversation table name} order by lastMessageAt desc
+```
 * 返回结果按 lastMessageAt 降序排列
 
-*插入连续的 Message*
+**插入连续的 Message**
 
 `LocalCache.insertOrReplaceContinuousMessages(messages: [Message])`
-* SQL `insert or replace`
+* SQL 
+```
+select timestamp,messageId,breakpoint from {message table name} where conversationId = ? and timestamp {>,>=,<,<=} ? and messageId {>,>=,<,<=} ? and status != {message failed status value} order by timestamp {asc,desc},messageId {asc,desc} limit 2
+insert or replace
+```
 * messages 必须是从服务端拉取的连续的消息，且数量大于等于 3
 * 关于如何确保缓存的消息是可靠并连续的，请看：
 
