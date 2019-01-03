@@ -179,3 +179,42 @@ delete from {message table name} where conversationId = ?;
 ```
 delete from {message table} where conversationId = ? and timestamp = ? and messageId = ? and status = {failed value}
 ```
+
+## 如何确保缓存的可靠性和易用性
+
+本地缓存的可靠性，基本等同最大程度的去同步本地缓存和云端的数据。易用性，即提供方便的 API，来帮助用户实现各种需求。
+
+根据我们 IM 服务所提供的功能，客户端在收到 session opened 之后，即表示 IM 服务连接成功，保持在线状态的 Client 可能会在后续的任何时间点发送或者接收到各种 command 或 notification（统称为 event 吧），这些 event 可能都表示着云端数据的改变。那么相应的，Client 得处理这些 event，更新内存以及本地缓存中的数据，来和云端数据保持一致。
+
+所以从这一点来看，本地数据库的初始化工作，最好就是在「Client 初始化」到「Client open 之前」这之间来做。如果再考虑一下后续数据库可能存在的扩展需求，那么将本地数据库的初始化作为 Client 的实例方法可能是最好的。如下：
+```
+Client.init()
+Client.prepareLocalCache() { result in
+	if result == succeeded {
+		Client.open()
+	}
+}
+```
+`prepareLocalCache` 这个函数除了用来初始化本地缓存数据库，还可以看作为「开启本地缓存功能」的开关。用户正确的调用这个函数并成功初始化本地数据库，即 Client 开启缓存功能。未来如果有扩展数据库的需求，扩展逻辑也可以放在这个函数里。
+
+然后出于功能模块化的思想，可以定义一个新的类 `LocalCache` 以及给 Client 增加一个相应的属性 **localCache**，和缓存有关的 API 都由 `LocalCache` 来提供。如下：
+```
+Client.init()
+Client.prepareLocalCache() { result in
+	if Client.localCache != nil {
+		// Client 初始化本地数据库成功后，Client 实例即拥有一个对应的 LocalCache 实例
+		Client.open()
+	}
+}
+```
+
+### Conversation 缓存
+
+由于目前我们的服务并不能保证绝对可靠，因为 notification 机制的有数量限制。不过这个机制采用了一个折衷方案，会主动告诉 SDK notifications 是否可靠（当有通知被丢弃时，即不可靠）。所以在 Conversation 的属性中，我们增加一个属性 **shouldFetch**，用户可以通过这个属性来判断是否需要主动拉取云端的数据。
+```
+if (conversation.shouldFetch) {
+	conversation.fetch()
+}
+```
+
+另外，从数据时效性来看，**云端数据 >> 客户端内存数据 > 客户端本地缓存数据**，鉴于这个特性，对于获取 conversation 本地缓存数据的 API，有必要加上限制。如下：
