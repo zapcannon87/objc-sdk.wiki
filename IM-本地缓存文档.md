@@ -65,7 +65,8 @@
 * SQL
 ```
 create table if not exists {conversation table name}(conversationId text primary key,unreadMessagesCount integer,unreadMessagesMentioned integer,shouldFetch integer,lastMessageAt integer,lastDeliveredAt integer,lastReadAt integer,rawData blob,lastMessage blob);
-
+create index if not exists {conversation table name}_lastMessageAt on {conversation table name}(lastMessageAt);
+create table if not exists {message table name}(conversationId text,messageId text,fromPeerId text,mentionList text,mentionAll integer,status integer,breakpoint integer,timestamp integer,deliveredTimestamp integer,readTimestamp integer,patchTimestamp integer,payload blob,binaryPayload blob,primary key(%@,%@,%@));
 ```
 * 初始化的本地路径，需和 App ID 以及 client ID 关联，避免数据错位的风险。例：`root/{App ID MD5}/_IM/{client ID base64}.db`
 * 初始化方法要做的具体类容：
