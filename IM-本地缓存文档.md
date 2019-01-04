@@ -120,7 +120,7 @@ select timestamp,messageId,breakpoint from {message table name} where conversati
 insert or replace into {message table name}(conversationId,messageId,fromPeerId,mentionList,mentionAll,status,breakpoint,timestamp,deliveredTimestamp,readTimestamp,patchTimestamp,payload,binaryPayload) values(?,?,?,?,?,?,?,?,?,?,?,?,?);
 ```
 * messages 必须是从服务端拉取的连续的消息，且数量大于等于 3
-* 关于如何确保缓存的消息是可靠并连续的，请看：XXX
+* 关于如何确保缓存的消息是可靠并连续的，请看[消息缓存机制](https://github.com/zapcannon87/objc-sdk/wiki/IM-本地缓存文档#message-缓存机制说明)
 
 **更新 Message**
 
