@@ -180,41 +180,125 @@ delete from {message table name} where conversationId = ?;
 delete from {message table} where conversationId = ? and timestamp = ? and messageId = ? and status = {failed value}
 ```
 
-## 如何确保缓存的可靠性和易用性
+## 对外 API（面向用户）
 
-本地缓存的可靠性，基本等同最大程度的去同步本地缓存和云端的数据。易用性，即提供方便的 API，来帮助用户实现各种需求。
+### Update
 
-根据我们 IM 服务所提供的功能，客户端在收到 session opened 之后，即表示 IM 服务连接成功，保持在线状态的 Client 可能会在后续的任何时间点发送或者接收到各种 command 或 notification（统称为 event 吧），这些 event 可能都表示着云端数据的改变。那么相应的，Client 得处理这些 event，更新内存以及本地缓存中的数据，来和云端数据保持一致。
+#### New Class
 
-所以从这一点来看，本地数据库的初始化工作，最好就是在「Client 初始化」到「Client open 之前」这之间来做。如果再考虑一下后续数据库可能存在的扩展需求，那么将本地数据库的初始化作为 Client 的实例方法可能是最好的。如下：
 ```
-Client.init()
-Client.prepareLocalCache() { result in
-	if result == succeeded {
-		Client.open()
+// namespace 自行决定
+public class ClientLocalCache {
+	// 把数据库的数据转化为 Conversation 的实例，然后把这些实例返回给使用者，一般来说，这些实例是驻留于内存的。
+	public function getAllConversationsByLastMessageTimestamp(async: Result)
+
+	public function deleteCachedConversation(id: String, async: Result)
+}
+```
+
+#### Update of Client
+
+```
+// 此类即各 SDK IM 中的 Client
+public class Client {
+	// 增加属性：管理本地缓存的类。每个成功开启了本地缓存功能的 Client 都有一个有效的 ClientLocalCache 成员
+	public variable localCache: ClientLocalCache
+	// 增加函数：初始化本地数据库，开启 Client 的本地缓存功能
+	public function prepareLocalCache(async: Result)
+}
+```
+
+#### Update of Conversation
+
+```
+// 此类即各 SDK IM 中的 Conversation
+public class Conversation {
+	// 增加属性：表示当前 conversation 的数据是否可靠
+	public variable shouldFetch: Bool
+	// 功能：只缓存发送失败的消息
+	public function insertFailedMessage(message: Message, async: Result)
+	// 功能：只删除已缓存的发送失败的消息
+	public function deleteCachedFailedMessage(message: Message, async: Result)
+	// 增加参数 policy：消息查询策略
+	// 当 type 参数有效时（不为 0），忽略 policy 参数以及缓存功能
+	public function queryMessages(interval: MessageQueryInterval, direction: MessageQueryDirection, limit: UInt, type: Int, policy: MessageQueryPolicy, async: Result)
+	// 增加函数：创建消息查询迭代器
+	public function createMessageQueryIterator(limit: UInt) -> MessageQueryIterator
+}
+
+public class MessageQueryIterator {
+
+	public function next(async: Result)
+}
+
+enum MessageQueryPolicy {
+	case FromServerThenCachingResult
+	case FromServerAndNotCachingResult
+	case FromCacheOnly
+	case FromCacheElseFromServerThenCachingResult
+	case FromCacheElseFromServerAndNotCachingResult
+	default = FromCacheElseFromServerThenCachingResult
+}
+```
+
+#### Update of Conversation Query
+
+废弃所有和缓存有关的功能以及 API
+
+### Guideline
+
+#### 初始化以及开启缓存功能
+
+```
+new clientInstance: Client
+// 初始化 Client 
+clientInstance.init()
+// 初始化 Client 的本地缓存数据库
+clientInstance.prepareLocalCache() { (result)
+	// 本地缓存数据库初始化成功，本地缓存功能开启
+	if result == success {
+		// Open Client
+		clientInstance.open()		
 	}
 }
 ```
-`prepareLocalCache` 这个函数除了用来初始化本地缓存数据库，还可以看作为「开启本地缓存功能」的开关。用户正确的调用这个函数并成功初始化本地数据库，即 Client 开启缓存功能。未来如果有扩展数据库的需求，扩展逻辑也可以放在这个函数里。
 
-然后出于功能模块化的思想，可以定义一个新的类 `LocalCache` 以及给 Client 增加一个相应的属性 **localCache**，和缓存有关的 API 都由 `LocalCache` 来提供。如下：
+#### Conversation 缓存使用示例
+
 ```
-Client.init()
-Client.prepareLocalCache() { result in
-	if Client.localCache != nil {
-		// Client 初始化本地数据库成功后，Client 实例即拥有一个对应的 LocalCache 实例
-		Client.open()
+new clientInstance: Client
+clientInstance.init()
+clientInstance.prepareLocalCache() { (result)
+	if result == success {
+		// 在本地缓存初始化成功之后，Client opened 之前，获取缓存的 Conversation
+		clientInstance.getAllConversationsByLastMessageTimestamp() { cachedConversations
+			if cachedConversations != nil {
+				clientInstance.open()
+			}
+		}
 	}
 }
 ```
 
-### Conversation 缓存
+* 从数据同步来看，**数据可靠性：Server 数据 >> SDK 内存数据 > SDK 本地缓存数据**。
+* 从用户需求来看，用户需要在无网络状态下使用缓存数据。
 
-由于目前我们的服务并不能保证绝对可靠，因为 notification 机制的有数量限制。不过这个机制采用了一个折衷方案，会主动告诉 SDK notifications 是否可靠（当有通知被丢弃时，即不可靠）。所以在 Conversation 的属性中，我们增加一个属性 **shouldFetch**，用户可以通过这个属性来判断是否需要主动拉取云端的数据。
-```
-if (conversation.shouldFetch) {
-	conversation.fetch()
-}
-```
+所以鉴于以上两点，`getAllConversationsByLastMessageTimestamp` 的使用范围应该限定在 `prepareLocalCache` 和 `client.open` 之间。
 
-另外，从数据时效性来看，**云端数据 >> 客户端内存数据 > 客户端本地缓存数据**，鉴于这个特性，对于获取 conversation 本地缓存数据的 API，有必要加上限制。如下：
+#### Message 缓存机制说明
+
+**Break Point**
+
+<img width="646" alt="screen shot 2019-01-04 at 6 01 35 pm" src="https://user-images.githubusercontent.com/4376676/50682771-e3face80-104a-11e9-90ec-2e144f2a68a7.png">
+
+* 图一：从服务端拉取到的一段连续消息，插入到空的表中时，连续消息头和尾被标记上 breakpoint 。
+* 图二：表中已有 **breakpoint 1 - breakpoint 2** 的连续消息，插入 **breakpoint 3 - breakpoint 4** 的连续消息，由于 breakpoint 2 和 breakpoint 3 是同一条消息，所以这一条消息的 breakpoint 标记被消除。两段连续消息合并为一段连续消息 **breakpoint 1 - breakpoint 4** 。
+* 图三：表中已有 **breakpoint 1 - breakpoint 2** 的连续消息，插入 **breakpoint 3 - breakpoint 4** 的连续消息，由于 breakpoint 2 被 **breakpoint 3 - breakpoint 4** 包含，breakpoint 3 被 **breakpoint 1 - breakpoint 2** 包含，因此，breakpoint 2 & 3 的标记被取消。两段连续消息合并为一段连续消息 **breakpoint 1 - breakpoint 4** 。
+* 图四：表中已有 **breakpoint 1 - breakpoint 2** 的连续消息，插入 **breakpoint 3 - breakpoint 4** 的连续消息，**breakpoint 3 - breakpoint 4** 被 **breakpoint 1 - breakpoint 2** 包含，则表中连续消息段不变，还是 **breakpoint 1 - breakpoint 2** （数据要做覆盖操作）。
+* 图五：两段没有交集的连续消息段，表中有 4 个 breakpoing 标记。
+
+其它说明：
+
+1. 从服务端查询到的消息段，如果数量**小于 3（即 2，1，0）**，那 breakpoint 机制对此段消息无效，因此无需插入缓存表。
+2. Client 在线状态时接收到的消息，因为独立的一条，因此也无需插入到缓存表中。
+3. 新增的 MessageQueryIterator 是为了最大限度的利用缓存机制，详情询问知情人员。
